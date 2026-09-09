@@ -1,0 +1,39 @@
+clc, clear, close all;
+seed = 42;
+rng(seed);
+path_delays = [1,1.1,1.04,1.6]*1e-6;
+ADC_sampling_rates = [1e6,200e3,2e6];
+number_of_paths = numel(path_delays);
+%gains = randn(1,number_of_paths,like=1i);
+gains = [1,1,1,1]+1j*[1,1,1,1];
+number_of_taps_per_sampling_frequency = 10;
+
+
+
+
+delay_spread = abs(max(path_delays) - min(path_delays));
+coherence_bandwidth = 1/(2*delay_spread);
+%There is no doppler shift as the delays are constant
+%%
+function tap = compute_channel_tap(sampling_rate,delay,path_delays,gains)
+    tap = 0;
+    for i = 1:numel(path_delays) 
+        tap = tap + gains(i)*sinc(delay-path_delays(i)*sampling_rate);
+    end
+end
+
+%%
+%disp(coherence_bandwidth);
+
+channel_coefficients = zeros(numel(ADC_sampling_rates),number_of_taps_per_sampling_frequency);
+for i = 1:numel(ADC_sampling_rates)
+    fprintf("For sampling rate %d\n",ADC_sampling_rates(i));
+    for delay = 0:9
+        tap = compute_channel_tap(ADC_sampling_rates(i),delay,path_delays,gains);
+        channel_coefficients(i)(delay) = tap;     
+        fprintf("For l = %d the coefficient is %s and has a magnitude of %.4f\n",delay,num2str(tap,'%.4f'),abs(tap));
+    end
+    
+end
+
+
