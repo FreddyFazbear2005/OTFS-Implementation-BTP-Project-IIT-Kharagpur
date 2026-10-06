@@ -2,7 +2,7 @@ module shift_tb;
 
   localparam INPUT_WIDTH   = 8;
   localparam TWIDDLE_WIDTH = 8;
-  localparam OUTPUT_WIDTH  = INPUT_WIDTH + TWIDDLE_WIDTH;
+  localparam OUTPUT_WIDTH  = INPUT_WIDTH + TWIDDLE_WIDTH - 1;
   localparam NUM_TERMS     = TWIDDLE_WIDTH / 2;
 
   logic signed [INPUT_WIDTH-1:0] data_in;
