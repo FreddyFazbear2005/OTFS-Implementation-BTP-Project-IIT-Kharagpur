@@ -54,7 +54,7 @@ module shift_add_tb;
   // DUT: ADD
   // ============================================================
 
-  add #(
+  add_new #(
       .INPUT_WIDTH  (INPUT_WIDTH),
       .TWIDDLE_WIDTH(TWIDDLE_WIDTH)
   ) add_dut (
