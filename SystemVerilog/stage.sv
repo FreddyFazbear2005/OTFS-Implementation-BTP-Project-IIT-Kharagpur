@@ -1,9 +1,16 @@
 module stage #(
     parameter DELAY = 512,
-    parameter INPUT_WIDTH = 8
+    parameter INPUT_WIDTH = 8,
+    parameter TWIDDLE_WIDTH = 8,
+    parameter TWIDDLE_MEMORY_SIZE = 1024,
+    localparam TOTAL_WORD_SIZE = 3 * (TWIDDLE_WIDTH / 2)
 ) (
     input logic clk,
     input logic reset,
+    input logic enable, 
+    input logic load,
+    input logic [TOTAL_WORD_SIZE-1:0] twiddle_value_real_to_be_loaded,
+    input logic [TOTAL_WORD_SIZE-1:0] twiddle_value_imaginary_to_be_loaded,
     input logic signed [INPUT_WIDTH-1:0] input_real,
     input logic signed [INPUT_WIDTH-1:0] input_imaginary,
     output logic signed [INPUT_WIDTH:0] output_real,
@@ -44,11 +51,34 @@ module stage #(
   assign sum_real = $signed({input_real[INPUT_WIDTH-1], input_real}) + real_fifo_delay_out;
   assign sum_imaginary = $signed({input_imaginary[INPUT_WIDTH-1], input_imaginary}) + imaginary_fifo_delay_out;
 
+  logic signed [OUTPUT_WIDTH-1:0] difference_real_post_twiddle;
+  logic signed [OUTPUT_WIDTH-1:0] difference_imaginary_post_twiddle;
+
+  logic twiddle_enable;
+  assign twiddle_enable = enable && (counter >= DELAY);
+
+  multiply_top #(
+    .INPUT_WIDTH        (OUTPUT_WIDTH),
+    .TWIDDLE_WIDTH      (TWIDDLE_WIDTH),
+    .TWIDDLE_MEMORY_SIZE(TWIDDLE_MEMORY_SIZE)
+   ) multiply_top (
+    .clk                                 (clk),
+    .enable                              (twiddle_enable),
+    .load                                (load),
+    .input_real                          (difference_real),
+    .input_imaginary                     (difference_imaginary),
+    .twiddle_value_real_to_be_loaded     (twiddle_value_real_to_be_loaded),
+    .twiddle_value_imaginary_to_be_loaded(twiddle_value_imaginary_to_be_loaded),
+    .output_real                         (difference_real_post_twiddle),
+    .output_imaginary                    (difference_imaginary_post_twiddle)
+  );
+
+
   assign difference_real = real_fifo_delay_out - $signed({input_real[INPUT_WIDTH-1], input_real});
   assign difference_imaginary = imaginary_fifo_delay_out - $signed({input_imaginary[INPUT_WIDTH-1], input_imaginary});
 
-  assign real_fifo_delay_in = (counter < DELAY) ? $signed({input_real[INPUT_WIDTH-1], input_real}) : difference_real;
-  assign imaginary_fifo_delay_in = (counter < DELAY) ? $signed({input_imaginary[INPUT_WIDTH-1], input_imaginary}) : difference_imaginary;
+  assign real_fifo_delay_in = (counter < DELAY) ? $signed({input_real[INPUT_WIDTH-1], input_real}) : difference_real_post_twiddle;
+  assign imaginary_fifo_delay_in = (counter < DELAY) ? $signed({input_imaginary[INPUT_WIDTH-1], input_imaginary}) : difference_imaginary_post_twiddle;
 
   assign output_real = (counter < DELAY) ? real_fifo_delay_out : sum_real;
   assign output_imaginary = (counter < DELAY) ? imaginary_fifo_delay_out : sum_imaginary;
