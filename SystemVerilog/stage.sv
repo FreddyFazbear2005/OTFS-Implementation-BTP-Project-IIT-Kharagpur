@@ -7,18 +7,23 @@ module stage #(
 ) (
     input logic clk,
     input logic reset,
-    input logic enable, 
+    input logic valid_in, 
     input logic load,
     input logic [TOTAL_WORD_SIZE-1:0] twiddle_value_real_to_be_loaded,
     input logic [TOTAL_WORD_SIZE-1:0] twiddle_value_imaginary_to_be_loaded,
     input logic signed [INPUT_WIDTH-1:0] input_real,
     input logic signed [INPUT_WIDTH-1:0] input_imaginary,
     output logic signed [INPUT_WIDTH:0] output_real,
-    output logic signed [INPUT_WIDTH:0] output_imaginary
+    output logic signed [INPUT_WIDTH:0] output_imaginary,
+    output logic valid_out
 );
 
   localparam OUTPUT_WIDTH = INPUT_WIDTH + 1;
   localparam DELAY_BIT_LENGTH = $clog2(DELAY*2);
+
+  localparam [TWIDDLE_WIDTH/2-1:0] ENABLE_CONSTANT = 4'b1111; //Fill these constants later;
+  localparam [TWIDDLE_WIDTH/2-1:0] SELECT_EVEN_ODD_CONSTANT = 4'b1100; //Fill these constants later;
+  localparam [TWIDDLE_WIDTH/2-1:0] SIGN_CONSTANT = 4'b0001; //Fill these constants later;
 
   logic [DELAY_BIT_LENGTH-1:0] counter;
 
@@ -26,6 +31,8 @@ module stage #(
     if (reset) 
         counter <= '0;
     else 
+        //counter <= counter + 1'b1;
+      if(valid_in) 
         counter <= counter + 1'b1;
   end
 
@@ -51,11 +58,36 @@ module stage #(
   assign sum_real = $signed({input_real[INPUT_WIDTH-1], input_real}) + real_fifo_delay_out;
   assign sum_imaginary = $signed({input_imaginary[INPUT_WIDTH-1], input_imaginary}) + imaginary_fifo_delay_out;
 
+  logic signed [OUTPUT_WIDTH-1:0] sum_real_post_twiddle;
+  logic signed [OUTPUT_WIDTH-1:0] sum_imaginary_post_twiddle;
+
+  multiply #(
+    .INPUT_WIDTH  (OUTPUT_WIDTH),
+    .TWIDDLE_WIDTH(TWIDDLE_WIDTH)
+   ) multiply_constant_real (
+    .input_data     (sum_real),
+    .enable         (ENABLE_CONSTANT),
+    .select_even_odd(SELECT_EVEN_ODD_CONSTANT),
+    .sign           (SIGN_CONSTANT),
+    .output_multiply(sum_real_post_twiddle)
+  );
+
+  multiply #(
+    .INPUT_WIDTH  (OUTPUT_WIDTH),
+    .TWIDDLE_WIDTH(TWIDDLE_WIDTH)
+   ) multiply_constant_imaginary (
+    .input_data     (sum_imaginary),
+    .enable         (ENABLE_CONSTANT),
+    .select_even_odd(SELECT_EVEN_ODD_CONSTANT),
+    .sign           (SIGN_CONSTANT),
+    .output_multiply(sum_imaginary_post_twiddle)
+  );
+
   logic signed [OUTPUT_WIDTH-1:0] difference_real_post_twiddle;
   logic signed [OUTPUT_WIDTH-1:0] difference_imaginary_post_twiddle;
 
   logic twiddle_enable;
-  assign twiddle_enable = enable && (counter >= DELAY);
+  assign twiddle_enable = valid_in && (counter >= DELAY);
 
   multiply_top #(
     .INPUT_WIDTH        (OUTPUT_WIDTH),
@@ -80,8 +112,18 @@ module stage #(
   assign real_fifo_delay_in = (counter < DELAY) ? $signed({input_real[INPUT_WIDTH-1], input_real}) : difference_real_post_twiddle;
   assign imaginary_fifo_delay_in = (counter < DELAY) ? $signed({input_imaginary[INPUT_WIDTH-1], input_imaginary}) : difference_imaginary_post_twiddle;
 
-  assign output_real = (counter < DELAY) ? real_fifo_delay_out : sum_real;
-  assign output_imaginary = (counter < DELAY) ? imaginary_fifo_delay_out : sum_imaginary;
+  assign output_real = (counter < DELAY) ? real_fifo_delay_out : sum_real_post_twiddle;
+  assign output_imaginary = (counter < DELAY) ? imaginary_fifo_delay_out : sum_imaginary_post_twiddle;
+
+  logic started;
+  always_ff @(posedge clk) begin 
+    if(reset) 
+      started <= 1'b0;
+    else if(valid_in && counter >= DELAY)
+      started <= 1'b1;
+  end
+
+  assign valid_out = valid_in && (started || counter >= DELAY);
 
   always_ff @(posedge clk) begin
     if (reset) begin
@@ -90,7 +132,7 @@ module stage #(
         imaginary_fifo_delay[i] <= '0;
       end
     end 
-    else begin
+    else if(valid_in) begin
       for (int i = 0; i < DELAY; i++) begin
         if (i == 0) begin
           real_fifo_delay[0] <= real_fifo_delay_in;
