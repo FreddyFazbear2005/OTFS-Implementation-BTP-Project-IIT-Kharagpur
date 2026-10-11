@@ -48,7 +48,7 @@ module multiply_top #(
       .sign_twiddle              (twiddle_imaginary_sign)
   );
 
-  twiddle_multiply #(
+  better_twiddle_multiply #(
       .INPUT_WIDTH  (INPUT_WIDTH),
       .TWIDDLE_WIDTH(TWIDDLE_WIDTH)
   ) twiddle_multiply (
