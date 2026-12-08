@@ -1,5 +1,0 @@
-CompileFlags:
-  Add:
-    - -I/usr/include/systemc
-    - -DSC_INCLUDE_FX
-    - -std=c++17
