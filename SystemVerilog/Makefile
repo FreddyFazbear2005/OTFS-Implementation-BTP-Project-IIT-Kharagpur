@@ -1,5 +1,5 @@
 VCS = vcs 
-STAGE_TOP = bit_exact_tb.sv
+STAGE_TOP = stage_tb
 FILELIST = filelist.f
 
 
