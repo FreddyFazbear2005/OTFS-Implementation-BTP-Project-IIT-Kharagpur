@@ -1,6 +1,7 @@
 VCS = vcs 
 STAGE_TOP = stage_tb
 FILELIST = filelist.f
+SYNTHESIS_DIRECTORY = Synthesis_build
 
 
 VCS_FLAGS = -sverilog -full64 -debug_access+all -timescale=1ns/1ps \
@@ -27,5 +28,5 @@ clean_simulation:
 	rm -rf simv* csrc *.log *.vcd *.fsdb novas* verdiLog ucli.key
 
 clean_synthesis:
-	rm -rf *.mr *.pvl *.syn *.log *.svf
+	rm -rf *.mr *.pvl *.syn *.log *.svf cksum_dir *.txt
 

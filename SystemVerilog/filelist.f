@@ -1,7 +1,7 @@
 ./RTL/shift.sv
 ./RTL/add_tree.sv
-./RTL/add_new.sv
 ./RTL/round_off.sv
+./RTL/add_new.sv
 ./RTL/multiply.sv
 ./RTL/twiddle_generator.sv
 ./RTL/better_twiddle_multiply.sv

@@ -1,18 +1,18 @@
 analyze -format sverilog {
-  ./shift.sv
-  ./add_tree.sv
-  ./add_new.sv
-  ./round_off.sv
-  ./multiply.sv
-  ./twiddle_generator.sv
-  ./better_twiddle_multiply.sv
-  ./multiply_top.sv
-  ./stage.sv
+  ./RTL/shift.sv
+  ./RTL/add_tree.sv
+  ./RTL/add_new.sv
+  ./RTL/round_off.sv
+  ./RTL/multiply.sv
+  ./RTL/twiddle_generator.sv
+  ./RTL/better_twiddle_multiply.sv
+  ./RTL/multiply_top.sv
+  ./RTL/stage.sv
 }
 
 
-elaborate top_module
-current_design top_module
+elaborate stage
+current_design stage
 
 link 
 
