@@ -24,6 +24,11 @@ module better_twiddle_multiply #(
   logic signed [OUTPUT_WIDTH-1:0] real_product2[0:TWIDDLE_WIDTH/2-1];
   logic signed [OUTPUT_WIDTH-1:0] imaginary_product1[0:TWIDDLE_WIDTH/2-1];
   logic signed [OUTPUT_WIDTH-1:0] imaginary_product2[0:TWIDDLE_WIDTH/2-1];
+  logic signed [OUTPUT_WIDTH-1:0] total_real_product[0:TWIDDLE_WIDTH-1];
+  logic signed [OUTPUT_WIDTH-1:0] total_imaginary_product[0:TWIDDLE_WIDTH-1];
+
+  assign total_real_product = {real_product1, real_product2};
+  assign total_imaginary_product = {imaginary_product1, imaginary_product2};
 
 
 
@@ -54,7 +59,7 @@ module better_twiddle_multiply #(
       .TWIDDLE_WIDTH(TWIDDLE_WIDTH),
       .NUMBER_OF_TERMS(TWIDDLE_WIDTH)
   ) output_real_add (
-      .data_out_shift({real_product1, real_product2}),
+      .data_out_shift(total_real_product),
       .sum_out       (output_real)
   );
 
@@ -85,7 +90,7 @@ module better_twiddle_multiply #(
       .TWIDDLE_WIDTH(TWIDDLE_WIDTH),
       .NUMBER_OF_TERMS(TWIDDLE_WIDTH)
   ) output_imaginary_add (
-      .data_out_shift({imaginary_product1, imaginary_product2}),
+      .data_out_shift(total_imaginary_product),
       .sum_out       (output_imaginary)
   );
 
