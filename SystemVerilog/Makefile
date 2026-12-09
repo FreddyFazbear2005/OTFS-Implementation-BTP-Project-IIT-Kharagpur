@@ -19,5 +19,9 @@ run:
 waves:
 	verdi -ssf novas.fsdb &
 
-clean:
+clean_simulation:
 	rm -rf simv* csrc *.log *.vcd *.fsdb novas* verdiLog ucli.key
+
+clean_synthesis:
+	rm -rf *.mr *.pvl *.syn *.log *.svf
+
