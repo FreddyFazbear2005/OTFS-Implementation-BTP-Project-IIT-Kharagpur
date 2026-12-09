@@ -8,6 +8,3 @@
 ./multiply_top.sv
 ./stage.sv
 ./bit_exact_tb.sv
-
-
-
